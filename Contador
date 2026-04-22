@@ -1,0 +1,109 @@
+int seg[] = {2, 3, 4, 5, 6, 7, 8};
+
+int dig1 = 11;
+int dig2 = 12;
+
+// botões
+int btnPause = 13;
+int btnUp    = 10;
+int btnDown  = 9;
+
+// LEDs binários
+int bin[] = {A0, A1, A2, A3};
+
+int contador = 0;
+bool pausado = false;
+
+unsigned long ultimoTempo = 0;
+const unsigned long intervalo = 1000;
+
+unsigned long ultimoBotao = 0;
+
+// display cátodo comum
+byte numeros[10][7] = {
+  {1,1,1,1,1,1,0},
+  {0,1,1,0,0,0,0},
+  {1,1,0,1,1,0,1},
+  {1,1,1,1,0,0,1},
+  {0,1,1,0,0,1,1},
+  {1,0,1,1,0,1,1},
+  {1,0,1,1,1,1,1},
+  {1,1,1,0,0,0,0},
+  {1,1,1,1,1,1,1},
+  {1,1,1,1,0,1,1}
+};
+
+void mostrarNumero(int n) {
+  for (int i = 0; i < 7; i++) {
+    digitalWrite(seg[i], numeros[n][i]);
+  }
+}
+
+void mostrarBinario(int n) {
+  for (int i = 0; i < 4; i++) {
+    digitalWrite(bin[i], bitRead(n, i));
+  }
+}
+
+void setup() {
+  for (int i = 0; i < 7; i++) pinMode(seg[i], OUTPUT);
+
+  pinMode(dig1, OUTPUT);
+  pinMode(dig2, OUTPUT);
+
+  pinMode(btnPause, INPUT_PULLUP);
+  pinMode(btnUp, INPUT_PULLUP);
+  pinMode(btnDown, INPUT_PULLUP);
+
+  for (int i = 0; i < 4; i++) pinMode(bin[i], OUTPUT);
+}
+
+void loop() {
+
+  unsigned long agora = millis();
+
+  // ===== PAUSA =====
+  if (digitalRead(btnPause) == LOW && agora - ultimoBotao > 300) {
+    pausado = !pausado;
+    ultimoBotao = agora;
+  }
+
+  // ===== AVANÇAR =====
+  if (digitalRead(btnUp) == LOW && agora - ultimoBotao > 300) {
+    contador++;
+    if (contador > 15) contador = 0;
+    ultimoBotao = agora;
+  }
+
+  // ===== RETROCEDER =====
+  if (digitalRead(btnDown) == LOW && agora - ultimoBotao > 300) {
+    contador--;
+    if (contador < 0) contador = 15;
+    ultimoBotao = agora;
+  }
+
+  // ===== CONTAGEM 1 SEGUNDO =====
+  if (!pausado && (agora - ultimoTempo >= intervalo)) {
+    ultimoTempo = agora;
+    contador++;
+
+    if (contador > 15) contador = 0;
+  }
+
+  // ===== BINÁRIO =====
+  mostrarBinario(contador);
+
+  int dezena = contador / 10;
+  int unidade = contador % 10;
+
+  // ===== MULTIPLEXAÇÃO =====
+  digitalWrite(dig1, LOW);
+  digitalWrite(dig2, HIGH);
+  mostrarNumero(dezena);
+  delay(3);
+
+  digitalWrite(dig1, HIGH);
+  digitalWrite(dig2, LOW);
+  mostrarNumero(unidade);
+  delay(3);
+}
